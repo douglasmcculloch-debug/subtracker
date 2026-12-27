@@ -1,0 +1,15 @@
+{
+  "name": "SubTracker — Family Subscription Manager",
+  "short_name": "SubTracker",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
