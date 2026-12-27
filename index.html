@@ -228,10 +228,26 @@
         </label>
         <label>
           <span>Password</span>
-          <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required />
+          <div class="pw-input-wrap">
+            <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required />
+            <button type="button" class="pw-input-eye" id="authPwToggle" aria-label="Show or hide password">👁</button>
+          </div>
         </label>
         <div class="auth-msg hidden" id="authMsg"></div>
         <button type="submit" class="btn-add-primary auth-submit" id="authSubmitBtn">Sign In</button>
+        <button type="button" class="auth-reset-link" id="authForgotBtn">Forgot password? Send reset email</button>
+      </form>
+
+      <form id="recoveryForm" class="auth-form hidden">
+        <label>
+          <span>New Password</span>
+          <div class="pw-input-wrap">
+            <input type="password" id="recoveryPassword" placeholder="Choose a new password (6+ chars)" autocomplete="new-password" minlength="6" required />
+            <button type="button" class="pw-input-eye" id="recoveryPwToggle" aria-label="Show or hide password">👁</button>
+          </div>
+        </label>
+        <div class="auth-msg hidden" id="recoveryMsg"></div>
+        <button type="submit" class="btn-add-primary auth-submit" id="recoverySubmitBtn">Update Password</button>
       </form>
 
       <p class="auth-footnote">Protected by Supabase Auth &amp; database Row-Level Security. Only your signed-in account can read or edit your subscriptions.</p>
