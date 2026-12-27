@@ -357,10 +357,21 @@
       setAuthView(false);
     }
 
-    sb.auth.onAuthStateChange(async (_event, session) => {
+    sb.auth.onAuthStateChange(async (event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        currentUser = session?.user || null;
+        document.getElementById("authOverlay").classList.remove("hidden");
+        document.getElementById("authForm").classList.add("hidden");
+        document.querySelector(".auth-tabs").classList.add("hidden");
+        document.getElementById("recoveryForm").classList.remove("hidden");
+        return;
+      }
       const prevId = currentUser?.id || null;
       currentUser = session?.user || null;
       if (currentUser) {
+        document.getElementById("authForm").classList.remove("hidden");
+        document.querySelector(".auth-tabs").classList.remove("hidden");
+        document.getElementById("recoveryForm").classList.add("hidden");
         setAuthView(true);
         if (currentUser.id !== prevId) {
           await loadCloudData();
@@ -1106,6 +1117,52 @@
       showAuthMessage("");
     });
 
+    document.getElementById("authPwToggle").addEventListener("click", () => {
+      const el = document.getElementById("authPassword");
+      el.type = el.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("recoveryPwToggle").addEventListener("click", () => {
+      const el = document.getElementById("recoveryPassword");
+      el.type = el.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("authForgotBtn").addEventListener("click", async () => {
+      if (!sb) return;
+      const email = document.getElementById("authEmail").value.trim();
+      if (!email) {
+        showAuthMessage("Enter your email above first, then click Forgot password.");
+        return;
+      }
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) showAuthMessage(error.message);
+      else showAuthMessage(`Password reset email sent to ${email}! Check your inbox.`, true);
+    });
+
+    document.getElementById("recoveryForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const newPassword = document.getElementById("recoveryPassword").value;
+      const msgEl = document.getElementById("recoveryMsg");
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      if (error) {
+        msgEl.textContent = error.message;
+        msgEl.classList.remove("ok", "hidden");
+      } else {
+        msgEl.textContent = "Password updated! Loading your subscriptions…";
+        msgEl.classList.add("ok");
+        msgEl.classList.remove("hidden");
+        setTimeout(() => {
+          document.getElementById("recoveryForm").classList.add("hidden");
+          document.getElementById("authForm").classList.remove("hidden");
+          document.querySelector(".auth-tabs").classList.remove("hidden");
+          setAuthView(true);
+          loadCloudData();
+        }, 700);
+      }
+    });
+
     document.getElementById("authForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!sb) return;
@@ -1119,7 +1176,8 @@
           const { error } = await sb.auth.signInWithPassword({ email, password });
           if (error) showAuthMessage(error.message);
         } else {
-          const { data, error } = await sb.auth.signUp({ email, password });
+          const redirectTo = window.location.origin + window.location.pathname;
+          const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
           if (error) {
             showAuthMessage(error.message);
           } else if (data?.session) {
