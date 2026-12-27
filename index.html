@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubTracker — Family Subscription Manager</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SubTracker" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-lockup">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">SubTracker</h1>
+            <p class="brand-sub">Family subscription manager</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <span class="sync-badge" id="syncStatusPill" title="Local storage status">Local mode</span>
+
+          <div class="split-btn-wrap">
+            <button type="button" class="btn-add-primary" id="openAddModalBtn">
+              <span class="plus-glyph">+</span>
+              <span>Add Service</span>
+            </button>
+            <button type="button" class="btn-add-caret" id="moreMenuBtn" aria-label="More actions" aria-expanded="false">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 8 10 12 14 8"></polyline>
+              </svg>
+            </button>
+
+            <div class="action-menu hidden" id="moreMenu">
+              <label class="menu-item">
+                <span>Import CSV or JSON…</span>
+                <input type="file" id="importCsvInput" accept=".csv,.json,text/csv,application/json" hidden />
+              </label>
+              <button type="button" class="menu-item" id="exportCsvBtn">Export CSV</button>
+              <button type="button" class="menu-item" id="toggleUnusedFilterBtn">Show Unused (30d)</button>
+              <button type="button" class="menu-item" id="themeToggleBtn">Toggle Dark Mode</button>
+              <button type="button" class="menu-item menu-danger hidden" id="signOutBtn">Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Top Controls Row: Search (left) + Status/Sort & Cost Summary (right) -->
+      <div class="utility-row">
+        <div class="search-pill">
+          <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="searchInput" placeholder="Search services, cards, usernames, or notes…" />
+        </div>
+
+        <div class="utility-right">
+          <select id="statusSelect" class="pill-select" aria-label="Filter by status">
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="trial">Trial</option>
+            <option value="paused">Paused</option>
+            <option value="canceled">Canceled</option>
+            <option value="unused">Unused (30d)</option>
+          </select>
+
+          <select id="sortSelect" class="pill-select" aria-label="Sort services">
+            <option value="renewal">Sort: Renewal</option>
+            <option value="monthlyDesc">Sort: Cost (High → Low)</option>
+            <option value="monthlyAsc">Sort: Cost (Low → High)</option>
+            <option value="name">Sort: Name</option>
+          </select>
+
+          <button type="button" class="cost-summary-pill" id="costSummaryToggle" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span>Cost Summary</span>
+            <svg class="chevron-sm" id="costSummaryChevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 8 10 12 14 8"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Tap Bar -->
+      <nav class="category-strip" id="categoryBar" aria-label="Filter by category"></nav>
+
+      <!-- Expandable Cost Summary Panel -->
+      <section class="cost-summary-panel hidden" id="costSummaryPanel" aria-label="Cost summary">
+        <div class="summary-cards">
+          <div class="summary-stat">
+            <div class="summary-label">Monthly Spend</div>
+            <div class="summary-num" id="kpiMonthly">$0.00</div>
+            <div class="summary-note" id="kpiActiveCount">0 active services</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-label">Annual Spend</div>
+            <div class="summary-num" id="kpiAnnual">$0.00</div>
+            <div class="summary-note">Projected 12-month total</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-label">Due Within 30 Days</div>
+            <div class="summary-num" id="kpiDueSoon">0</div>
+            <div class="summary-note" id="kpiDueSub">No urgent renewals</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-label">Unused in Last 30d</div>
+            <div class="summary-num warn-num" id="kpiUnused">$0.00/mo</div>
+            <div class="summary-note" id="kpiUnusedSub">$0/yr potential savings</div>
+          </div>
+        </div>
+        <div class="summary-breakdown" id="summaryCategoryBreakdown"></div>
+      </section>
+
+      <!-- Renewals Due Soon Collapsible Banner -->
+      <section class="alert-banner hidden" id="renewalsBanner" aria-label="Renewals due soon">
+        <button type="button" class="alert-banner-head" id="renewalsBannerToggle" aria-expanded="false">
+          <div class="alert-left">
+            <div class="alert-icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <div class="alert-text">
+              <div class="alert-title">Renewals Due Soon</div>
+              <div class="alert-sub" id="renewalsBannerSub">0 subscriptions renewing within 30 days</div>
+            </div>
+          </div>
+          <svg class="chevron-icon" id="renewalsChevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 8 10 12 14 8"></polyline>
+          </svg>
+        </button>
+        <div class="alert-banner-body hidden" id="renewalsBannerList"></div>
+      </section>
+
+      <!-- Email Review Queue Collapsible Banner (compact by default; click to expand) -->
+      <section class="review-banner hidden" id="reviewPanel" aria-label="Suggested subscriptions from email scan">
+        <div class="review-banner-head">
+          <button type="button" class="review-head-toggle" id="toggleReviewBtn" aria-expanded="false">
+            <div class="review-icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </div>
+            <div class="alert-text">
+              <div class="alert-title">
+                Email Review Queue
+                <span class="count-chip" id="reviewCountBadge">0</span>
+              </div>
+              <div class="alert-sub">Suggested from Gmail &amp; Hotmail receipts — click to review &amp; confirm</div>
+            </div>
+          </button>
+          <div class="review-head-right">
+            <button type="button" class="pill-btn-soft" id="confirmAllBtn">Confirm All</button>
+            <button type="button" class="icon-chevron-btn" id="reviewChevronBtn" aria-label="Expand review queue">
+              <svg class="chevron-icon" id="reviewChevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 8 10 12 14 8"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="candidate-grid hidden" id="candidateList"></div>
+      </section>
+
+      <!-- 2-Column Service Cards Grid -->
+      <section class="cards-grid" id="subscriptionList" aria-label="Tracked subscriptions"></section>
+
+      <div class="empty-card hidden" id="emptyState">
+        <h3>No services tracked yet</h3>
+        <p>Click <strong>Email Review Queue</strong> above to confirm suggested services, import a CSV, or click <strong>+ Add Service</strong>.</p>
+      </div>
+
+      <footer class="app-footer">
+        <span id="footerModeText">Synced securely with Supabase Auth &amp; Row-Level Security</span>
+        <span>PC · Laptop · Phone (HTTPS)</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Supabase Sign-In Overlay -->
+  <div class="auth-overlay hidden" id="authOverlay">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+            <line x1="2" y1="10" x2="22" y2="10"></line>
+          </svg>
+        </div>
+        <div>
+          <h2>SubTracker</h2>
+          <p>Sign in to sync your family subscriptions across PC, laptop &amp; phone</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="authTabSignIn">Sign In</button>
+        <button type="button" class="auth-tab" id="authTabSignUp">Create Account</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <label>
+          <span>Email</span>
+          <input type="email" id="authEmail" placeholder="douglasmcculloch@gmail.com" autocomplete="email" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required />
+        </label>
+        <div class="auth-msg hidden" id="authMsg"></div>
+        <button type="submit" class="btn-add-primary auth-submit" id="authSubmitBtn">Sign In</button>
+      </form>
+
+      <p class="auth-footnote">Protected by Supabase Auth &amp; database Row-Level Security. Only your signed-in account can read or edit your subscriptions.</p>
+    </div>
+  </div>
+
+  <!-- Add / Edit Subscription Modal -->
+  <div class="modal-backdrop hidden" id="subModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Edit Subscription</h2>
+        <button type="button" class="modal-close-btn" id="closeModalBtn" aria-label="Close">×</button>
+      </div>
+
+      <form id="subForm" class="modal-form">
+        <input type="hidden" id="fieldId" />
+        <input type="hidden" id="fieldCandidateId" />
+
+        <div class="form-grid">
+          <label class="span-2">
+            <span>Service Name *</span>
+            <input type="text" id="fieldName" placeholder="e.g. New York Magazine, DirectTV, Peacock" required />
+          </label>
+
+          <label>
+            <span>Type of Service *</span>
+            <select id="fieldCategory">
+              <option value="Streaming">Streaming</option>
+              <option value="Cable TV">Cable TV</option>
+              <option value="Internet">Internet</option>
+              <option value="News">News</option>
+              <option value="Magazine">Magazine</option>
+              <option value="Music">Music</option>
+              <option value="Cloud">Cloud</option>
+              <option value="Software">Software</option>
+              <option value="Fitness">Fitness</option>
+              <option value="Gaming">Gaming</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Billing Cycle</span>
+            <select id="fieldCycle">
+              <option value="monthly">Monthly</option>
+              <option value="annual">Annual</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Cost ($) *</span>
+            <input type="number" id="fieldCost" step="0.01" min="0" placeholder="70" required />
+          </label>
+
+          <label>
+            <span>Payment Method</span>
+            <select id="fieldPaymentMethod">
+              <option value="">Select method…</option>
+              <option value="Mastercard">Mastercard</option>
+              <option value="Visa">Visa</option>
+              <option value="Amex">Amex</option>
+              <option value="Discover">Discover</option>
+              <option value="PayPal">PayPal</option>
+              <option value="Apple Pay">Apple Pay</option>
+              <option value="Google Pay">Google Pay</option>
+              <option value="Bank / ACH">Bank / ACH</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+
+          <div class="cost-preview span-2" id="costPreview">
+            Monthly equivalent: <strong>$0.00/mo</strong> · Annual equivalent: <strong>$0.00/yr</strong>
+          </div>
+
+          <label class="span-2">
+            <span>Next Bill Due</span>
+            <input type="date" id="fieldNextBillDue" />
+          </label>
+
+          <label class="span-2">
+            <span>Contract Renewal Date</span>
+            <input type="date" id="fieldNextRenewal" />
+          </label>
+
+          <label class="switch-row span-2">
+            <input type="checkbox" id="fieldAutoRenews" class="switch-input" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Auto-renews</span>
+          </label>
+
+          <label class="span-2">
+            <span>Username / Email</span>
+            <input type="text" id="fieldUsername" placeholder="e.g. dougmcc@hotmail.com" />
+          </label>
+
+          <label class="span-2">
+            <span>Account Number</span>
+            <input type="text" id="fieldAccountNumber" placeholder="e.g. 4770988" />
+          </label>
+
+          <label class="span-2">
+            <span>Password</span>
+            <div class="pw-input-wrap">
+              <input type="password" id="fieldPassword" placeholder="Stored locally only (optional)" autocomplete="new-password" />
+              <button type="button" class="pw-input-eye" id="modalPwToggle" aria-label="Show or hide password">👁</button>
+            </div>
+          </label>
+
+          <label>
+            <span>Profile / PIN / Sign-in Note</span>
+            <input type="text" id="fieldProfilePin" placeholder="e.g. Kids PIN 1234 · Sign in with Google" />
+          </label>
+
+          <label>
+            <span>App / Login URL (optional)</span>
+            <input type="url" id="fieldLoginUrl" placeholder="https://www.peacocktv.com/signin" />
+          </label>
+
+          <div class="form-divider span-2">More Details (Optional)</div>
+
+          <label>
+            <span>Card Last-4</span>
+            <input type="text" id="fieldLast4" maxlength="4" inputmode="numeric" placeholder="e.g. 0584" />
+          </label>
+
+          <label>
+            <span>Free-Trial End Date</span>
+            <input type="date" id="fieldTrialEnd" />
+          </label>
+
+          <label>
+            <span>Provider / Vendor</span>
+            <input type="text" id="fieldService" placeholder="e.g. Google One, Squarespace" />
+          </label>
+
+          <label>
+            <span>Status</span>
+            <select id="fieldStatus">
+              <option value="active">Active</option>
+              <option value="trial">Trial</option>
+              <option value="paused">Paused</option>
+              <option value="canceled">Canceled</option>
+            </select>
+          </label>
+
+          <label class="span-2">
+            <span>Cancellation / Account URL</span>
+            <input type="url" id="fieldCancelUrl" placeholder="https://..." />
+          </label>
+
+          <label class="switch-row span-2">
+            <input type="checkbox" id="fieldUsed30d" class="switch-input" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Used in last 30 days</span>
+          </label>
+
+          <label class="span-2">
+            <span>Notes</span>
+            <textarea id="fieldNotes" rows="2" placeholder="Cancel-by reminders, family sharing notes, promos…"></textarea>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn-add-primary">Save Subscription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
