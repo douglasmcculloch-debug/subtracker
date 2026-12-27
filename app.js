@@ -314,6 +314,8 @@
   function setAuthView(signedIn) {
     document.getElementById("authOverlay").classList.toggle("hidden", signedIn);
     document.getElementById("signOutBtn").classList.toggle("hidden", !signedIn);
+    const cpBtn = document.getElementById("changePasswordBtn");
+    if (cpBtn) cpBtn.classList.toggle("hidden", !signedIn);
     if (signedIn && currentUser) {
       setSyncPill(`● Cloud Sync (${currentUser.email})`, true);
     } else {
@@ -1189,6 +1191,25 @@
       } finally {
         authBtn.disabled = false;
       }
+    });
+
+    document.getElementById("changePasswordBtn").addEventListener("click", () => {
+      moreMenu.classList.add("hidden");
+      document.getElementById("recoveryPassword").value = "";
+      document.getElementById("recoveryPassword").type = "password";
+      document.getElementById("recoveryMsg").classList.add("hidden");
+      document.getElementById("authForm").classList.add("hidden");
+      document.querySelector(".auth-tabs").classList.add("hidden");
+      document.getElementById("recoveryForm").classList.remove("hidden");
+      document.getElementById("authOverlay").classList.remove("hidden");
+      document.getElementById("recoveryPassword").focus();
+    });
+
+    document.getElementById("recoveryCancelBtn").addEventListener("click", () => {
+      document.getElementById("recoveryForm").classList.add("hidden");
+      document.getElementById("authForm").classList.remove("hidden");
+      document.querySelector(".auth-tabs").classList.remove("hidden");
+      if (currentUser) setAuthView(true);
     });
 
     document.getElementById("signOutBtn").addEventListener("click", async () => {
