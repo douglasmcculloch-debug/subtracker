@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="page-wrap">
@@ -54,6 +54,7 @@
               <button type="button" class="menu-item" id="exportCsvBtn">Export CSV</button>
               <button type="button" class="menu-item" id="toggleUnusedFilterBtn">Show Unused (30d)</button>
               <button type="button" class="menu-item" id="themeToggleBtn">Toggle Dark Mode</button>
+              <button type="button" class="menu-item hidden" id="changePasswordBtn">Change Password…</button>
               <button type="button" class="menu-item menu-danger hidden" id="signOutBtn">Sign Out</button>
             </div>
           </div>
@@ -248,6 +249,7 @@
         </label>
         <div class="auth-msg hidden" id="recoveryMsg"></div>
         <button type="submit" class="btn-add-primary auth-submit" id="recoverySubmitBtn">Update Password</button>
+        <button type="button" class="auth-reset-link" id="recoveryCancelBtn">Cancel</button>
       </form>
 
       <p class="auth-footnote">Protected by Supabase Auth &amp; database Row-Level Security. Only your signed-in account can read or edit your subscriptions.</p>
@@ -423,6 +425,6 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
