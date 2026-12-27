@@ -381,6 +381,22 @@ html, body {
   margin-top: 4px;
 }
 
+.auth-reset-link {
+  border: none;
+  background: transparent;
+  color: var(--blue-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+  align-self: center;
+}
+
+.auth-reset-link:hover {
+  text-decoration: underline;
+}
+
 .auth-msg {
   font-size: 0.8rem;
   padding: 9px 12px;
