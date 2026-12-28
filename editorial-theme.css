@@ -281,6 +281,7 @@
 }
 
 /* Solid Square-Corner (0px) Cards, Modals & Banners */
+.service-card,
 .sub-card,
 .cand-card,
 .cost-summary-panel,
@@ -296,23 +297,28 @@
   box-shadow: none !important;
 }
 
+.service-card,
 .sub-card {
   border: 1px solid var(--ed-line) !important;
 }
 
+.service-card:hover,
 .sub-card:hover {
   border-color: var(--ed-ink) !important;
   transform: translateY(-1px);
 }
 
+.card-name,
 .sub-card h3,
 .sub-name,
 .summary-num,
+.price-main,
 .modal-header h2,
 .auth-head h2 {
   font-family: var(--font-display) !important;
 }
 
+.cat-icon-tile,
 .sub-icon-box,
 .alert-icon-box,
 .review-icon-box {
@@ -326,13 +332,148 @@
   color: var(--ed-accent-text) !important;
 }
 
-/* Keep badges calm & neutral */
+/* Keep badges calm & neutral (no pink/purple/rainbow inline overrides) */
+.cat-tag,
+.cycle-inline-tag,
 .badge,
 .cat-badge,
 .status-badge {
   background: var(--ed-surface-subtle) !important;
   color: var(--ed-ink-secondary) !important;
   border: 1px solid var(--ed-line) !important;
+  border-radius: 999px !important;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+}
+
+/* Billing Cycle Switcher Bar & Grouped Sections */
+.billing-cycle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--ed-wash-solid);
+  border: 1px solid var(--ed-line);
+}
+
+.cycle-pills-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.cycle-bar-label {
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ed-ink-muted);
+  margin-right: 4px;
+}
+
+.cycle-pill {
+  border: 1px solid var(--ed-line-strong);
+  background: var(--ed-surface);
+  color: var(--ed-ink-secondary);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.cycle-pill:hover {
+  border-color: var(--ed-ink);
+  color: var(--ed-ink);
+}
+
+.cycle-pill.active {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-accent-text);
+}
+
+.cycle-meta-num {
+  font-weight: 500;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
+.cards-grid.is-grouped {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 28px !important;
+}
+
+.cycle-group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cycle-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ed-line-strong);
+}
+
+.cycle-group-header > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.cycle-group-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ed-ink);
+}
+
+.cycle-group-count {
+  font-size: 0.78rem;
+  color: var(--ed-ink-muted);
+  font-weight: 500;
+}
+
+.cycle-group-totals {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-ink);
+}
+
+.cycle-group-totals span {
+  font-size: 0.79rem;
+  color: var(--ed-ink-muted);
+}
+
+.cycle-group-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .cycle-group-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {
