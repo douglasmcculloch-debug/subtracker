@@ -55,6 +55,8 @@
 
   let ui = {
     category: "all",
+    cycleFilter: "all",
+    groupByCycle: false,
     statusFilter: "all",
     search: "",
     sort: "renewal",
@@ -63,6 +65,13 @@
     reviewOpen: false,
     revealedPasswords: new Set()
   };
+
+  const CYCLE_META = [
+    { id: "monthly",   label: "Monthly",   heading: "Monthly Accounts",   unit: "/mo" },
+    { id: "annual",    label: "Yearly",    heading: "Yearly Accounts",    unit: "/yr" },
+    { id: "quarterly", label: "Quarterly", heading: "Quarterly Accounts", unit: "/qtr" },
+    { id: "weekly",    label: "Weekly",    heading: "Weekly Accounts",    unit: "/wk" }
+  ];
 
   /* ---------------- Helpers ---------------- */
   function escapeHtml(str) {
@@ -583,13 +592,9 @@
     });
   }
 
-  function renderSubscriptions() {
-    const grid = document.getElementById("subscriptionList");
-    const empty = document.getElementById("emptyState");
-    grid.innerHTML = "";
-
+  function getBaseFilteredSubscriptions() {
     const q = ui.search.trim().toLowerCase();
-    let items = store.subscriptions.filter((s) => {
+    return store.subscriptions.filter((s) => {
       if (ui.category !== "all" && s.category !== ui.category) return false;
       if (ui.statusFilter === "unused") {
         if (s.usedLast30d || s.status === "canceled") return false;
@@ -597,9 +602,301 @@
         if (s.status !== ui.statusFilter) return false;
       }
       if (q) {
-        const hay = `${s.name} ${s.service} ${s.category} ${s.paymentMethod} ${s.paymentLast4} ${s.username} ${s.accountNumber} ${s.profilePin} ${s.notes}`.toLowerCase();
+        const hay = `${s.name} ${s.service} ${s.category} ${s.billingCycle} ${s.paymentMethod} ${s.paymentLast4} ${s.username} ${s.accountNumber} ${s.profilePin} ${s.notes}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
+      return true;
+    });
+  }
+
+  function renderBillingCycleBar() {
+    const bar = document.getElementById("billingCycleBar");
+    if (!bar) return;
+    const base = getBaseFilteredSubscriptions();
+
+    const pillsWrap = document.createElement("div");
+    pillsWrap.className = "cycle-pills-group";
+
+    const labelEl = document.createElement("span");
+    labelEl.className = "cycle-bar-label";
+    labelEl.textContent = "Bill Pay";
+    pillsWrap.appendChild(labelEl);
+
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = "cycle-pill" + (ui.cycleFilter === "all" ? " active" : "");
+    allBtn.innerHTML = `All Cycles <span class="cycle-meta-num">${base.length}</span>`;
+    allBtn.addEventListener("click", () => {
+      ui.cycleFilter = "all";
+      renderBillingCycleBar();
+      renderSubscriptions();
+    });
+    pillsWrap.appendChild(allBtn);
+
+    CYCLE_META.forEach((cyc) => {
+      const matching = base.filter((s) => s.billingCycle === cyc.id);
+      if (matching.length === 0 && cyc.id !== "monthly" && cyc.id !== "annual" && ui.cycleFilter !== cyc.id) {
+        return;
+      }
+      const billedSum = matching
+        .filter((s) => s.status !== "canceled")
+        .reduce((sum, s) => sum + (Number(s.cost) || 0), 0);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cycle-pill" + (ui.cycleFilter === cyc.id ? " active" : "");
+      btn.innerHTML = `${cyc.label} <span class="cycle-meta-num">${matching.length}${billedSum > 0 ? ` · ${fmtMoney(billedSum)}${cyc.unit}` : ""}</span>`;
+      btn.addEventListener("click", () => {
+        ui.cycleFilter = ui.cycleFilter === cyc.id ? "all" : cyc.id;
+        renderBillingCycleBar();
+        renderSubscriptions();
+      });
+      pillsWrap.appendChild(btn);
+    });
+
+    const groupBtn = document.createElement("button");
+    groupBtn.type = "button";
+    groupBtn.className = "cycle-pill cycle-group-toggle" + (ui.groupByCycle ? " active" : "");
+    groupBtn.textContent = ui.groupByCycle ? "Grouped by Cycle ✓" : "Group by Cycle";
+    groupBtn.title = "Split subscriptions into separate Yearly, Monthly, Quarterly & Weekly sections";
+    groupBtn.addEventListener("click", () => {
+      ui.groupByCycle = !ui.groupByCycle;
+      if (ui.groupByCycle) ui.cycleFilter = "all";
+      renderBillingCycleBar();
+      renderSubscriptions();
+    });
+
+    bar.innerHTML = "";
+    bar.appendChild(pillsWrap);
+    bar.appendChild(groupBtn);
+  }
+
+  function buildServiceCard(sub) {
+    const catMeta = CAT_MAP[sub.category] || CAT_MAP.Other;
+    const payLabel = formatPaymentLabel(sub);
+    const dBill  = daysUntil(sub.nextBillDue);
+    const dRenew = daysUntil(sub.nextRenewal);
+    const dTrial = daysUntil(sub.freeTrialEnd);
+    const pwRevealed = ui.revealedPasswords.has(sub.id);
+
+    const detailRows = [];
+    if (sub.freeTrialEnd) {
+      const cls = dTrial !== null && dTrial <= 5 ? "urgent" : "soon";
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">${ICONS.calendar}<span>Trial Ends</span></span>
+          <span class="detail-val ${cls}">${formatDatePretty(sub.freeTrialEnd)}</span>
+        </div>
+      `);
+    }
+    if (sub.nextBillDue) {
+      const cls = dBill !== null && dBill <= 3 ? "urgent" : dBill !== null && dBill <= 14 ? "soon" : "";
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">${ICONS.calendar}<span>Next Bill</span></span>
+          <span class="detail-val ${cls}">${formatDatePretty(sub.nextBillDue)}</span>
+        </div>
+      `);
+    }
+    if (sub.nextRenewal) {
+      const cls = dRenew !== null && dRenew <= 3 ? "urgent" : dRenew !== null && dRenew <= 14 ? "soon" : "";
+      const autoTag = sub.autoRenews === false ? " · Manual" : "";
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">${ICONS.calendar}<span>Renews</span></span>
+          <span class="detail-val ${cls}">${formatDatePretty(sub.nextRenewal)}${autoTag}</span>
+        </div>
+      `);
+    }
+    if (sub.username) {
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">Username</span>
+          <span class="detail-val">
+            <span>${escapeHtml(sub.username)}</span>
+            <button type="button" class="copy-mini-btn" data-action="copyUser" title="Copy username">${ICONS.copy}</button>
+          </span>
+        </div>
+      `);
+    }
+    if (sub.accountNumber) {
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">Account #</span>
+          <span class="detail-val">
+            <span>${escapeHtml(sub.accountNumber)}</span>
+            <button type="button" class="copy-mini-btn" data-action="copyAcct" title="Copy account number">${ICONS.copy}</button>
+          </span>
+        </div>
+      `);
+    }
+    if (sub.password) {
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">Password</span>
+          <span class="detail-val">
+            <span class="${pwRevealed ? "pw-plain" : "pw-dots"}">${pwRevealed ? escapeHtml(sub.password) : "••••••••"}</span>
+            <button type="button" class="eye-btn" data-action="togglePw" aria-label="${pwRevealed ? "Hide" : "Show"} password">
+              ${pwRevealed ? ICONS.eyeOff : ICONS.eye}
+            </button>
+            <button type="button" class="copy-mini-btn" data-action="copyPw" title="Copy password">${ICONS.copy}</button>
+          </span>
+        </div>
+      `);
+    } else {
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">Password</span>
+          <span class="detail-val">
+            <button type="button" class="add-login-btn" data-action="addPw">+ Add password</button>
+          </span>
+        </div>
+      `);
+    }
+    if (sub.profilePin) {
+      detailRows.push(`
+        <div class="detail-row">
+          <span class="detail-label">Profile / PIN</span>
+          <span class="detail-val">${escapeHtml(sub.profilePin)}</span>
+        </div>
+      `);
+    }
+
+    const cycleLabel = (CYCLE_META.find((c) => c.id === sub.billingCycle) || CYCLE_META[0]).label;
+
+    const card = document.createElement("article");
+    card.className = "service-card" + (sub.status === "canceled" ? " is-canceled" : "");
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="card-identity">
+          <div class="cat-icon-tile" style="background:${catMeta.bg};color:${catMeta.fg}">${catMeta.icon}</div>
+          <div>
+            <h3 class="card-name">${escapeHtml(sub.name)}</h3>
+            <div class="card-badges">
+              <span class="cat-tag" style="background:${catMeta.bg};color:${catMeta.fg}">${escapeHtml(sub.category)}</span>
+              <span class="cycle-inline-tag">${escapeHtml(cycleLabel)}</span>
+              ${sub.status && sub.status !== "active" ? `<span class="status-tag status-${escapeHtml(sub.status)}">${escapeHtml(sub.status)}</span>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="card-head-tools">
+          <button type="button" class="tiny-icon-btn" data-action="edit" title="Edit service">✎</button>
+          <button type="button" class="tiny-icon-btn danger" data-action="delete" title="Delete service">×</button>
+        </div>
+      </div>
+
+      <div class="card-price-row">
+        <div class="price-block">
+          <span class="price-main">${fmtMoney(sub.cost)}</span>
+          <span class="price-unit">/${cycleShort(sub.billingCycle)}</span>
+        </div>
+        ${payLabel ? `<span class="payment-pill">${escapeHtml(payLabel)}</span>` : ""}
+      </div>
+
+      ${detailRows.length ? `<div class="card-details">${detailRows.join("")}</div>` : ""}
+      ${sub.notes ? `<p class="card-notes">${escapeHtml(sub.notes)}</p>` : ""}
+
+      <div class="card-footer-row">
+        <button type="button" class="used-pill ${sub.usedLast30d ? "" : "unused"}" data-action="toggleUsed" title="Click to toggle 30-day usage">
+          ${sub.usedLast30d ? "✓ Used (30d)" : "⚠ Unused (30d)"}
+        </button>
+        <div class="card-links">
+          ${(sub.username || sub.password) ? `<button type="button" class="link-chip" data-action="copyLogin" title="Copy login to text/share with family">Copy Login</button>` : ""}
+          ${sub.loginUrl ? `<a class="link-chip" href="${escapeHtml(sub.loginUrl)}" target="_blank" rel="noopener">Sign In ↗</a>` : ""}
+          ${sub.cancelUrl ? `<a class="link-chip" href="${escapeHtml(sub.cancelUrl)}" target="_blank" rel="noopener">Cancel ↗</a>` : ""}
+          ${primaryDueDate(sub) ? `<a class="link-chip" href="${escapeHtml(buildGoogleCalReminderUrl(sub))}" target="_blank" rel="noopener">📅 Remind</a>` : ""}
+        </div>
+      </div>
+    `;
+
+    const pwBtn = card.querySelector('[data-action="togglePw"]');
+    if (pwBtn) {
+      pwBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (ui.revealedPasswords.has(sub.id)) ui.revealedPasswords.delete(sub.id);
+        else ui.revealedPasswords.add(sub.id);
+        renderSubscriptions();
+      });
+    }
+
+    const copyUserBtn = card.querySelector('[data-action="copyUser"]');
+    if (copyUserBtn) copyUserBtn.addEventListener("click", (e) => { e.stopPropagation(); copyText(sub.username, "username"); });
+
+    const copyAcctBtn = card.querySelector('[data-action="copyAcct"]');
+    if (copyAcctBtn) copyAcctBtn.addEventListener("click", (e) => { e.stopPropagation(); copyText(sub.accountNumber, "account #"); });
+
+    const copyPwBtn = card.querySelector('[data-action="copyPw"]');
+    if (copyPwBtn) copyPwBtn.addEventListener("click", (e) => { e.stopPropagation(); copyText(sub.password, "password"); });
+
+    const addPwBtn = card.querySelector('[data-action="addPw"]');
+    if (addPwBtn) {
+      addPwBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openModalForEdit(sub);
+        setTimeout(() => document.getElementById("fieldPassword").focus(), 30);
+      });
+    }
+
+    const copyLoginBtn = card.querySelector('[data-action="copyLogin"]');
+    if (copyLoginBtn) {
+      copyLoginBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const lines = [
+          sub.name,
+          sub.username ? `Username: ${sub.username}` : "",
+          sub.password ? `Password: ${sub.password}` : "",
+          sub.profilePin ? `Profile / PIN: ${sub.profilePin}` : "",
+          sub.loginUrl ? `Login: ${sub.loginUrl}` : ""
+        ].filter(Boolean).join("\n");
+        copyText(lines, `${sub.name} login`);
+      });
+    }
+
+    card.querySelector('[data-action="toggleUsed"]').addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const nextUsed = !sub.usedLast30d;
+      const { error } = await sb.from("subscriptions").update({ used_last_30d: nextUsed }).eq("id", sub.id);
+      if (error) {
+        showToast(`Error: ${error.message}`);
+        return;
+      }
+      sub.usedLast30d = nextUsed;
+      renderAll();
+      showToast(nextUsed ? `Marked "${sub.name}" as used` : `Flagged "${sub.name}" as unused (30d)`);
+    });
+
+    card.querySelector('[data-action="edit"]').addEventListener("click", (e) => {
+      e.stopPropagation();
+      openModalForEdit(sub);
+    });
+
+    card.querySelector('[data-action="delete"]').addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!confirm(`Delete "${sub.name}"?`)) return;
+      const { error } = await sb.from("subscriptions").delete().eq("id", sub.id);
+      if (error) {
+        showToast(`Delete failed: ${error.message}`);
+        return;
+      }
+      store.subscriptions = store.subscriptions.filter((x) => x.id !== sub.id);
+      renderAll();
+      showToast(`Removed "${sub.name}"`);
+    });
+
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("button, a")) return;
+      openModalForEdit(sub);
+    });
+
+    return card;
+  }
+
+  function renderSubscriptions() {
+    const grid = document.getElementById("subscriptionList");
+    const empty = document.getElementById("emptyState");
+    grid.innerHTML = "";
+
+    let items = getBaseFilteredSubscriptions().filter((s) => {
+      if (ui.cycleFilter !== "all" && s.billingCycle !== ui.cycleFilter) return false;
       return true;
     });
 
@@ -620,222 +917,49 @@
       `;
     }
 
-    items.forEach((sub) => {
-      const catMeta = CAT_MAP[sub.category] || CAT_MAP.Other;
-      const payLabel = formatPaymentLabel(sub);
-      const dBill  = daysUntil(sub.nextBillDue);
-      const dRenew = daysUntil(sub.nextRenewal);
-      const dTrial = daysUntil(sub.freeTrialEnd);
-      const pwRevealed = ui.revealedPasswords.has(sub.id);
+    const showGrouped = ui.groupByCycle && ui.cycleFilter === "all" && items.length > 0;
+    grid.classList.toggle("is-grouped", showGrouped);
 
-      const detailRows = [];
-      if (sub.freeTrialEnd) {
-        const cls = dTrial !== null && dTrial <= 5 ? "urgent" : "soon";
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">${ICONS.calendar}<span>Trial Ends</span></span>
-            <span class="detail-val ${cls}">${formatDatePretty(sub.freeTrialEnd)}</span>
-          </div>
-        `);
-      }
-      if (sub.nextBillDue) {
-        const cls = dBill !== null && dBill <= 3 ? "urgent" : dBill !== null && dBill <= 14 ? "soon" : "";
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">${ICONS.calendar}<span>Next Bill</span></span>
-            <span class="detail-val ${cls}">${formatDatePretty(sub.nextBillDue)}</span>
-          </div>
-        `);
-      }
-      if (sub.nextRenewal) {
-        const cls = dRenew !== null && dRenew <= 3 ? "urgent" : dRenew !== null && dRenew <= 14 ? "soon" : "";
-        const autoTag = sub.autoRenews === false ? " · Manual" : "";
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">${ICONS.calendar}<span>Renews</span></span>
-            <span class="detail-val ${cls}">${formatDatePretty(sub.nextRenewal)}${autoTag}</span>
-          </div>
-        `);
-      }
-      if (sub.username) {
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">Username</span>
-            <span class="detail-val">
-              <span>${escapeHtml(sub.username)}</span>
-              <button type="button" class="copy-mini-btn" data-action="copyUser" title="Copy username">${ICONS.copy}</button>
-            </span>
-          </div>
-        `);
-      }
-      if (sub.accountNumber) {
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">Account #</span>
-            <span class="detail-val">
-              <span>${escapeHtml(sub.accountNumber)}</span>
-              <button type="button" class="copy-mini-btn" data-action="copyAcct" title="Copy account number">${ICONS.copy}</button>
-            </span>
-          </div>
-        `);
-      }
-      if (sub.password) {
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">Password</span>
-            <span class="detail-val">
-              <span class="${pwRevealed ? "pw-plain" : "pw-dots"}">${pwRevealed ? escapeHtml(sub.password) : "••••••••"}</span>
-              <button type="button" class="eye-btn" data-action="togglePw" aria-label="${pwRevealed ? "Hide" : "Show"} password">
-                ${pwRevealed ? ICONS.eyeOff : ICONS.eye}
-              </button>
-              <button type="button" class="copy-mini-btn" data-action="copyPw" title="Copy password">${ICONS.copy}</button>
-            </span>
-          </div>
-        `);
-      } else {
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">Password</span>
-            <span class="detail-val">
-              <button type="button" class="add-login-btn" data-action="addPw">+ Add password</button>
-            </span>
-          </div>
-        `);
-      }
-      if (sub.profilePin) {
-        detailRows.push(`
-          <div class="detail-row">
-            <span class="detail-label">Profile / PIN</span>
-            <span class="detail-val">${escapeHtml(sub.profilePin)}</span>
-          </div>
-        `);
-      }
+    if (showGrouped) {
+      CYCLE_META.forEach((cyc) => {
+        const groupItems = items.filter((s) => s.billingCycle === cyc.id);
+        if (!groupItems.length) return;
 
-      const card = document.createElement("article");
-      card.className = "service-card" + (sub.status === "canceled" ? " is-canceled" : "");
-      card.innerHTML = `
-        <div class="card-head">
-          <div class="card-identity">
-            <div class="cat-icon-tile" style="background:${catMeta.bg};color:${catMeta.fg}">${catMeta.icon}</div>
-            <div>
-              <h3 class="card-name">${escapeHtml(sub.name)}</h3>
-              <div class="card-badges">
-                <span class="cat-tag" style="background:${catMeta.bg};color:${catMeta.fg}">${escapeHtml(sub.category)}</span>
-                ${sub.status && sub.status !== "active" ? `<span class="status-tag status-${escapeHtml(sub.status)}">${escapeHtml(sub.status)}</span>` : ""}
-              </div>
-            </div>
+        const billedTotal = groupItems
+          .filter((s) => s.status !== "canceled")
+          .reduce((sum, s) => sum + (Number(s.cost) || 0), 0);
+        const moEq = groupItems
+          .filter((s) => s.status !== "canceled")
+          .reduce((sum, s) => sum + monthlyEquiv(s.cost, s.billingCycle), 0);
+
+        const section = document.createElement("div");
+        section.className = "cycle-group-section";
+
+        const header = document.createElement("div");
+        header.className = "cycle-group-header";
+        header.innerHTML = `
+          <div>
+            <h2 class="cycle-group-title">${cyc.heading}</h2>
+            <span class="cycle-group-count">${groupItems.length} account${groupItems.length === 1 ? "" : "s"}</span>
           </div>
-          <div class="card-head-tools">
-            <button type="button" class="tiny-icon-btn" data-action="edit" title="Edit service">✎</button>
-            <button type="button" class="tiny-icon-btn danger" data-action="delete" title="Delete service">×</button>
+          <div class="cycle-group-totals">
+            <strong>${fmtMoney(billedTotal)}${cyc.unit}</strong>
+            ${cyc.id !== "monthly" ? `<span>(${fmtMoney(moEq)}/mo avg)</span>` : `<span>(${fmtMoney(billedTotal * 12)}/yr)</span>`}
           </div>
-        </div>
+        `;
+        section.appendChild(header);
 
-        <div class="card-price-row">
-          <div class="price-block">
-            <span class="price-main">${fmtMoney(sub.cost)}</span>
-            <span class="price-unit">/${cycleShort(sub.billingCycle)}</span>
-          </div>
-          ${payLabel ? `<span class="payment-pill">${escapeHtml(payLabel)}</span>` : ""}
-        </div>
+        const subGrid = document.createElement("div");
+        subGrid.className = "cycle-group-grid";
+        groupItems.forEach((sub) => subGrid.appendChild(buildServiceCard(sub)));
+        section.appendChild(subGrid);
 
-        ${detailRows.length ? `<div class="card-details">${detailRows.join("")}</div>` : ""}
-        ${sub.notes ? `<p class="card-notes">${escapeHtml(sub.notes)}</p>` : ""}
-
-        <div class="card-footer-row">
-          <button type="button" class="used-pill ${sub.usedLast30d ? "" : "unused"}" data-action="toggleUsed" title="Click to toggle 30-day usage">
-            ${sub.usedLast30d ? "✓ Used (30d)" : "⚠ Unused (30d)"}
-          </button>
-          <div class="card-links">
-            ${(sub.username || sub.password) ? `<button type="button" class="link-chip" data-action="copyLogin" title="Copy login to text/share with family">Copy Login</button>` : ""}
-            ${sub.loginUrl ? `<a class="link-chip" href="${escapeHtml(sub.loginUrl)}" target="_blank" rel="noopener">Sign In ↗</a>` : ""}
-            ${sub.cancelUrl ? `<a class="link-chip" href="${escapeHtml(sub.cancelUrl)}" target="_blank" rel="noopener">Cancel ↗</a>` : ""}
-            ${primaryDueDate(sub) ? `<a class="link-chip" href="${escapeHtml(buildGoogleCalReminderUrl(sub))}" target="_blank" rel="noopener">📅 Remind</a>` : ""}
-          </div>
-        </div>
-      `;
-
-      const pwBtn = card.querySelector('[data-action="togglePw"]');
-      if (pwBtn) {
-        pwBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (ui.revealedPasswords.has(sub.id)) ui.revealedPasswords.delete(sub.id);
-          else ui.revealedPasswords.add(sub.id);
-          renderSubscriptions();
-        });
-      }
-
-      const copyUserBtn = card.querySelector('[data-action="copyUser"]');
-      if (copyUserBtn) copyUserBtn.addEventListener("click", (e) => { e.stopPropagation(); copyText(sub.username, "username"); });
-
-      const copyAcctBtn = card.querySelector('[data-action="copyAcct"]');
-      if (copyAcctBtn) copyAcctBtn.addEventListener("click", (e) => { e.stopPropagation(); copyText(sub.accountNumber, "account #"); });
-
-      const copyPwBtn = card.querySelector('[data-action="copyPw"]');
-      if (copyPwBtn) copyPwBtn.addEventListener("click", (e) => { e.stopPropagation(); copyText(sub.password, "password"); });
-
-      const addPwBtn = card.querySelector('[data-action="addPw"]');
-      if (addPwBtn) {
-        addPwBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          openModalForEdit(sub);
-          setTimeout(() => document.getElementById("fieldPassword").focus(), 30);
-        });
-      }
-
-      const copyLoginBtn = card.querySelector('[data-action="copyLogin"]');
-      if (copyLoginBtn) {
-        copyLoginBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const lines = [
-            sub.name,
-            sub.username ? `Username: ${sub.username}` : "",
-            sub.password ? `Password: ${sub.password}` : "",
-            sub.profilePin ? `Profile / PIN: ${sub.profilePin}` : "",
-            sub.loginUrl ? `Login: ${sub.loginUrl}` : ""
-          ].filter(Boolean).join("\n");
-          copyText(lines, `${sub.name} login`);
-        });
-      }
-
-      card.querySelector('[data-action="toggleUsed"]').addEventListener("click", async (e) => {
-        e.stopPropagation();
-        const nextUsed = !sub.usedLast30d;
-        const { error } = await sb.from("subscriptions").update({ used_last_30d: nextUsed }).eq("id", sub.id);
-        if (error) {
-          showToast(`Error: ${error.message}`);
-          return;
-        }
-        sub.usedLast30d = nextUsed;
-        renderAll();
-        showToast(nextUsed ? `Marked "${sub.name}" as used` : `Flagged "${sub.name}" as unused (30d)`);
+        grid.appendChild(section);
       });
+      return;
+    }
 
-      card.querySelector('[data-action="edit"]').addEventListener("click", (e) => {
-        e.stopPropagation();
-        openModalForEdit(sub);
-      });
-
-      card.querySelector('[data-action="delete"]').addEventListener("click", async (e) => {
-        e.stopPropagation();
-        if (!confirm(`Delete "${sub.name}"?`)) return;
-        const { error } = await sb.from("subscriptions").delete().eq("id", sub.id);
-        if (error) {
-          showToast(`Delete failed: ${error.message}`);
-          return;
-        }
-        store.subscriptions = store.subscriptions.filter((x) => x.id !== sub.id);
-        renderAll();
-        showToast(`Removed "${sub.name}"`);
-      });
-
-      card.addEventListener("click", (e) => {
-        if (e.target.closest("button, a")) return;
-        openModalForEdit(sub);
-      });
-
-      grid.appendChild(card);
-    });
+    items.forEach((sub) => grid.appendChild(buildServiceCard(sub)));
   }
 
   function renderAll() {
@@ -843,6 +967,7 @@
     renderReviewQueue();
     renderCostSummary();
     renderCategories();
+    renderBillingCycleBar();
     renderSubscriptions();
   }
 
@@ -1349,11 +1474,13 @@
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
       ui.search = e.target.value;
+      renderBillingCycleBar();
       renderSubscriptions();
     });
 
     document.getElementById("statusSelect").addEventListener("change", (e) => {
       ui.statusFilter = e.target.value;
+      renderBillingCycleBar();
       renderSubscriptions();
     });
 
@@ -1379,3 +1506,99 @@
   bindEvents();
   initSupabaseAuth();
 })();
+
+(function () {
+  'use strict';
+
+  const PALETTES = [
+    { id: 'mist', name: 'Nordic Mist', swatch: '#9ec2cd' },
+    { id: 'sage', name: 'Sage Stone', swatch: '#9eb59c' },
+    { id: 'sand', name: 'Warm Sand', swatch: '#cdbba6' },
+    { id: 'slate', name: 'Coastal Slate', swatch: '#97afc7' },
+    { id: 'mono', name: 'Monochrome', swatch: '#6b7280' },
+    { id: 'clay', name: 'Soft Clay', swatch: '#c9a390' }
+  ];
+
+  const PALETTE_KEY = 'hypereyz_suite_palette';
+  const validIds = new Set(PALETTES.map((p) => p.id));
+
+  function getSavedPalette() {
+    try {
+      const p = localStorage.getItem(PALETTE_KEY);
+      return validIds.has(p) ? p : 'mist';
+    } catch (e) {
+      return 'mist';
+    }
+  }
+
+  function applyPalette(id) {
+    const p = validIds.has(id) ? id : 'mist';
+    document.documentElement.dataset.palette = p;
+    document.body.dataset.palette = p;
+    try { localStorage.setItem(PALETTE_KEY, p); } catch (e) {}
+    document.querySelectorAll('.ed-palette-swatch').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.palette === p);
+    });
+  }
+
+  function syncThemeLabel(btn) {
+    const isDark =
+      document.documentElement.getAttribute('data-theme') === 'dark' ||
+      document.body.classList.contains('theme-dark');
+    document.body.classList.toggle('theme-dark', isDark);
+    if (btn) btn.textContent = isDark ? 'Light' : 'Dark';
+  }
+
+  function mountBar() {
+    if (document.getElementById('edUtilityStrip')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'edUtilityStrip';
+    bar.className = 'ed-utility-strip';
+    bar.innerHTML = `
+      <div class="ed-utility-inner">
+        <span class="ed-utility-label">SubTracker · Family Subscription Manager</span>
+        <div class="ed-utility-controls">
+          <div class="ed-palette-swatches" aria-label="Color theme">
+            ${PALETTES.map(
+              (p) =>
+                `<button type="button" class="ed-palette-swatch" data-palette="${p.id}" style="--sw:${p.swatch}" title="${p.name}"></button>`
+            ).join('')}
+          </div>
+          <span class="ed-utility-sep"></span>
+          <button type="button" class="ed-utility-btn" id="edThemeToggleBtn">Dark</button>
+        </div>
+      </div>
+    `;
+    document.body.insertBefore(bar, document.body.firstChild);
+
+    bar.querySelectorAll('.ed-palette-swatch').forEach((btn) => {
+      btn.addEventListener('click', () => applyPalette(btn.dataset.palette));
+    });
+
+    const toggleBtn = document.getElementById('edThemeToggleBtn');
+    toggleBtn.addEventListener('click', () => {
+      const nativeBtn = document.getElementById('themeToggleBtn');
+      if (nativeBtn) {
+        nativeBtn.click();
+      } else {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+      }
+      setTimeout(() => syncThemeLabel(toggleBtn), 30);
+    });
+
+    const obs = new MutationObserver(() => syncThemeLabel(toggleBtn));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    applyPalette(getSavedPalette());
+    syncThemeLabel(toggleBtn);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountBar);
+  } else {
+    mountBar();
+  }
+})();
+
