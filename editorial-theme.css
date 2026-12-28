@@ -1,0 +1,340 @@
+/* ==========================================================
+   HyperEyz Editorial Mirror — SubTracker
+   Nordic Mist minimalist aesthetic · 6 zero-purple palettes
+   Rounded tabs & pills · Solid square-corner (0px) cards
+   ========================================================== */
+
+:root {
+  --ed-page-bg: #f6f8f9;
+  --ed-surface: #ffffff;
+  --ed-surface-subtle: #f1f5f7;
+  --ed-wash-start: #c3dce3;
+  --ed-wash-end: #dcebef;
+  --ed-wash-solid: #e4f0f3;
+  --ed-wash-ink: #16262f;
+
+  --ed-ink: #15222b;
+  --ed-ink-secondary: #4c5d68;
+  --ed-ink-muted: #7b8c96;
+  --ed-accent: #182a35;
+  --ed-accent-hover: #243e4e;
+  --ed-accent-text: #ffffff;
+  --ed-line: #e2e8ec;
+  --ed-line-strong: #c7d3da;
+
+  /* Map SubTracker variables to the calm editorial palette */
+  --bg: var(--ed-page-bg) !important;
+  --header-bg: var(--ed-surface) !important;
+  --surface: var(--ed-surface) !important;
+  --surface-subtle: var(--ed-surface-subtle) !important;
+  --surface-hover: var(--ed-surface-subtle) !important;
+  --border: var(--ed-line) !important;
+  --border-strong: var(--ed-line-strong) !important;
+  --text: var(--ed-ink) !important;
+  --text-soft: var(--ed-ink-secondary) !important;
+  --text-muted: var(--ed-ink-muted) !important;
+
+  --blue: var(--ed-accent) !important;
+  --blue-hover: var(--ed-accent-hover) !important;
+  --blue-soft: var(--ed-wash-solid) !important;
+  --blue-text: var(--ed-ink) !important;
+
+  --amber-bg: var(--ed-wash-solid) !important;
+  --amber-border: var(--ed-line-strong) !important;
+  --amber-icon-bg: var(--ed-surface) !important;
+  --amber-title: var(--ed-ink) !important;
+  --amber-sub: var(--ed-ink-secondary) !important;
+
+  --emerald: #256a46 !important;
+  --emerald-soft: #e9f3ed !important;
+  --danger: #9f3535 !important;
+  --danger-soft: #f7ebeb !important;
+
+  --radius-card: 0px !important;
+  --radius-md: 0px !important;
+  --radius-pill: 999px !important;
+
+  --shadow-card: none !important;
+  --shadow-card-hover: 0 4px 16px rgba(15, 23, 34, 0.08) !important;
+  --shadow-pill: none !important;
+
+  --font-display: Georgia, 'Times New Roman', serif !important;
+  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+/* 6 Switchable Calm Palettes */
+[data-palette="sage"] {
+  --ed-page-bg: #f6f8f6;
+  --ed-surface-subtle: #eff3ef;
+  --ed-wash-start: #c8d8c6;
+  --ed-wash-end: #e1ebe0;
+  --ed-wash-solid: #e7efe6;
+  --ed-wash-ink: #1b2b1e;
+  --ed-ink: #18241a;
+  --ed-accent: #223525;
+  --ed-accent-hover: #314b35;
+  --ed-line: #dfe7df;
+  --ed-line-strong: #c2d0c2;
+}
+
+[data-palette="sand"] {
+  --ed-page-bg: #f9f7f4;
+  --ed-surface-subtle: #f3efe9;
+  --ed-wash-start: #dfd3c3;
+  --ed-wash-end: #efe7dc;
+  --ed-wash-solid: #f1eae0;
+  --ed-wash-ink: #29221c;
+  --ed-ink: #241e19;
+  --ed-accent: #2c241d;
+  --ed-accent-hover: #42362c;
+  --ed-line: #e6dfd6;
+  --ed-line-strong: #cfc4b6;
+}
+
+[data-palette="slate"] {
+  --ed-page-bg: #f5f7fa;
+  --ed-surface-subtle: #edf1f6;
+  --ed-wash-start: #c1d0e0;
+  --ed-wash-end: #dce5f0;
+  --ed-wash-solid: #e4ebf3;
+  --ed-wash-ink: #162230;
+  --ed-ink: #141f2b;
+  --ed-accent: #1b2d42;
+  --ed-accent-hover: #284260;
+  --ed-line: #dde4ec;
+  --ed-line-strong: #c0ccd9;
+}
+
+[data-palette="mono"] {
+  --ed-page-bg: #f7f7f7;
+  --ed-surface-subtle: #f0f0f0;
+  --ed-wash-start: #e2e4e6;
+  --ed-wash-end: #efefef;
+  --ed-wash-solid: #ededed;
+  --ed-wash-ink: #141414;
+  --ed-ink: #121212;
+  --ed-accent: #181818;
+  --ed-accent-hover: #333333;
+  --ed-line: #e4e4e4;
+  --ed-line-strong: #c8c8c8;
+}
+
+[data-palette="clay"] {
+  --ed-page-bg: #faf7f5;
+  --ed-surface-subtle: #f4eeea;
+  --ed-wash-start: #e1cbc0;
+  --ed-wash-end: #f1e3dc;
+  --ed-wash-solid: #f2e7e1;
+  --ed-wash-ink: #2c1f1a;
+  --ed-ink: #261b16;
+  --ed-accent: #36231c;
+  --ed-accent-hover: #4e342a;
+  --ed-line: #e8ddd7;
+  --ed-line-strong: #d3c1b8;
+}
+
+/* Dark Mode */
+[data-theme="dark"], body.theme-dark {
+  --ed-page-bg: #0f151a;
+  --ed-surface: #151d23;
+  --ed-surface-subtle: #1c262e;
+  --ed-wash-start: #1d313a;
+  --ed-wash-end: #17262d;
+  --ed-wash-solid: #1b2c34;
+  --ed-wash-ink: #eaf2f5;
+  --ed-ink: #edf2f5;
+  --ed-ink-secondary: #a8b7c1;
+  --ed-ink-muted: #768894;
+  --ed-accent: #e6eff3;
+  --ed-accent-hover: #ffffff;
+  --ed-accent-text: #111b21;
+  --ed-line: #24313b;
+  --ed-line-strong: #374956;
+  --emerald: #52c48a !important;
+  --emerald-soft: rgba(82, 196, 138, 0.16) !important;
+  --danger: #e57373 !important;
+  --danger-soft: rgba(229, 115, 115, 0.16) !important;
+}
+
+[data-theme="dark"][data-palette="sage"], body.theme-dark[data-palette="sage"] { --ed-wash-start: #1f3123; --ed-wash-end: #18261b; --ed-wash-solid: #1c2c20; }
+[data-theme="dark"][data-palette="sand"], body.theme-dark[data-palette="sand"] { --ed-wash-start: #2e2720; --ed-wash-end: #221d18; --ed-wash-solid: #28221c; }
+[data-theme="dark"][data-palette="slate"], body.theme-dark[data-palette="slate"] { --ed-wash-start: #1c2a3a; --ed-wash-end: #16212e; --ed-wash-solid: #1a2736; }
+[data-theme="dark"][data-palette="mono"], body.theme-dark[data-palette="mono"] { --ed-wash-start: #232323; --ed-wash-end: #1b1b1b; --ed-wash-solid: #202020; }
+[data-theme="dark"][data-palette="clay"], body.theme-dark[data-palette="clay"] { --ed-wash-start: #32241e; --ed-wash-end: #241a16; --ed-wash-solid: #2b1f1a; }
+
+/* Slim Top Utility Strip (HyperEyz Mirror) */
+.ed-utility-strip {
+  background: var(--ed-accent);
+  color: var(--ed-accent-text);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+}
+
+.ed-utility-inner {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 7px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ed-utility-label { opacity: 0.85; font-weight: 500; }
+
+.ed-utility-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ed-palette-swatches { display: flex; align-items: center; gap: 6px; }
+
+.ed-palette-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: var(--sw);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s, border-color 0.14s;
+}
+
+[data-theme="dark"] .ed-palette-swatch { border-color: rgba(17, 27, 33, 0.4); }
+.ed-palette-swatch:hover { transform: scale(1.2); }
+.ed-palette-swatch.active {
+  border-color: var(--ed-accent-text);
+  transform: scale(1.18);
+  box-shadow: 0 0 0 1.5px var(--ed-accent-text);
+}
+
+.ed-utility-sep { width: 1px; height: 12px; background: currentColor; opacity: 0.25; }
+
+.ed-utility-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  opacity: 0.85;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ed-utility-btn:hover { opacity: 1; text-decoration: underline; }
+
+/* Editorial Header */
+.brand-icon {
+  background: transparent !important;
+  color: var(--ed-ink) !important;
+  box-shadow: none !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 0 !important;
+}
+
+.brand-title {
+  font-family: var(--font-display) !important;
+  font-size: 1.32rem !important;
+  font-weight: 700 !important;
+}
+
+.split-btn-wrap {
+  box-shadow: none !important;
+}
+
+.btn-add-primary,
+.btn-add-caret {
+  background: var(--ed-accent) !important;
+  color: var(--ed-accent-text) !important;
+}
+
+.btn-add-primary:hover,
+.btn-add-caret:hover {
+  background: var(--ed-accent-hover) !important;
+}
+
+/* Rounded Tabs & Category Pills (Single Monochrome Accent) */
+.cat-filter-btn,
+.pill-select,
+.cost-summary-pill,
+.search-pill,
+.sync-badge,
+.pill-btn-soft {
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.cat-filter-btn.active {
+  background: var(--ed-accent) !important;
+  color: var(--ed-accent-text) !important;
+  border-color: var(--ed-accent) !important;
+  box-shadow: none !important;
+}
+
+.cat-filter-btn:hover:not(.active),
+.cost-summary-pill:hover,
+.pill-select:hover {
+  border-color: var(--ed-ink) !important;
+}
+
+/* Solid Square-Corner (0px) Cards, Modals & Banners */
+.sub-card,
+.cand-card,
+.cost-summary-panel,
+.summary-stat,
+.alert-banner,
+.review-banner,
+.due-row,
+.empty-card,
+.auth-card,
+.modal,
+.action-menu {
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+
+.sub-card {
+  border: 1px solid var(--ed-line) !important;
+}
+
+.sub-card:hover {
+  border-color: var(--ed-ink) !important;
+  transform: translateY(-1px);
+}
+
+.sub-card h3,
+.sub-name,
+.summary-num,
+.modal-header h2,
+.auth-head h2 {
+  font-family: var(--font-display) !important;
+}
+
+.sub-icon-box,
+.alert-icon-box,
+.review-icon-box {
+  border-radius: 0px !important;
+  background: var(--ed-wash-solid) !important;
+  color: var(--ed-ink) !important;
+}
+
+.count-chip {
+  background: var(--ed-accent) !important;
+  color: var(--ed-accent-text) !important;
+}
+
+/* Keep badges calm & neutral */
+.badge,
+.cat-badge,
+.status-badge {
+  background: var(--ed-surface-subtle) !important;
+  color: var(--ed-ink-secondary) !important;
+  border: 1px solid var(--ed-line) !important;
+}
+
+@media (max-width: 640px) {
+  .ed-utility-label { display: none; }
+}
